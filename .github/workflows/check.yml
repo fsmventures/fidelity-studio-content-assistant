@@ -1,0 +1,37 @@
+name: check
+
+# The plugin's own checks on every pull request: the release validator (versions, plugin and MCP metadata, the
+# client guide and the Windows setup in step) and the photo preparation tests. The check «check» is what the
+# release merge gate trusts (~/.agents/scripts/release-merge/trusted-checks.json): keep the name stable.
+#
+# Not run here: scripts/test-local-photo.mjs needs the Codex app server on PATH, and the Sharp-backed photo tests
+# skip without the desktop app's bundled Node (docs/maintenance.md). Both stay hand checks.
+#
+# GitHub's own runner: this repository is public, so its minutes cost nothing. Never point a public repository at a
+# self-hosted runner: any fork's pull request would run its code on that machine.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Release validator
+        run: node scripts/validate-plugin.mjs
+      - name: Photo preparation tests
+        run: node --test scripts/test-photo-preparation.mjs
