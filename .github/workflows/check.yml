@@ -23,10 +23,16 @@ concurrency:
 jobs:
   check:
     name: check
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # A draft is not tested and still reports, as a failure: GitHub takes a skipped required
+      # check for passed (FS-1927, GitHub's own rules; FS-2063 pattern). ready_for_review tests it.
+      - name: A draft is tested once it is marked ready
+        if: github.event.pull_request.draft
+        run: |
+          echo "Draft: the tests run when it is marked ready."
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
